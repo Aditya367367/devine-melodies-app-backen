@@ -1,0 +1,83 @@
+from rest_framework import serializers
+from .models import Song, SongArtist
+
+class SongArtistSerializer(serializers.ModelSerializer):
+    artist_id = serializers.ReadOnlyField(source='artist.id')
+    name = serializers.ReadOnlyField(source='artist.name')
+    slug = serializers.ReadOnlyField(source='artist.slug')
+    avatar_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SongArtist
+        fields = ['artist_id', 'name', 'slug', 'role_name', 'is_primary', 'order', 'avatar_url']
+
+    def get_avatar_url(self, obj):
+        request = self.context.get('request')
+        if obj.artist.avatar and hasattr(obj.artist.avatar, 'url'):
+            return request.build_absolute_uri(obj.artist.avatar.url) if request else obj.artist.avatar.url
+        return None
+
+class SongSerializer(serializers.ModelSerializer):
+    cover_art_url = serializers.SerializerMethodField()
+    resolved_audio_url = serializers.SerializerMethodField()
+    album_id = serializers.ReadOnlyField(source='album.id')
+    album_slug = serializers.ReadOnlyField(source='album.slug')
+    album_title = serializers.ReadOnlyField(source='album.title')
+    artists = SongArtistSerializer(source='song_artists', many=True, read_only=True)
+
+    class Meta:
+        model = Song
+        fields = [
+            'id',
+            'title',
+            'slug',
+            'album_id',
+            'album_slug',
+            'album_title',
+            'track_number',
+            'artist_display',
+            'artists',
+            'genre',
+            'language',
+            'duration',
+            'duration_seconds',
+            'cover_art',
+            'cover_art_url',
+            'audio_file',
+            'audio_url',
+            'resolved_audio_url',
+            'isrc',
+            'label',
+            'bpm',
+            'base_frequency',
+            'accent_color',
+            'is_trending',
+            'is_featured',
+            'is_active',
+            'order',
+            'created_at',
+        ]
+
+    def get_cover_art_url(self, obj):
+        request = self.context.get('request')
+        if obj.cover_art and hasattr(obj.cover_art, 'url'):
+            return request.build_absolute_uri(obj.cover_art.url) if request else obj.cover_art.url
+        # Fallback to album cover if song doesn't have custom cover
+        if obj.album and obj.album.cover_art and hasattr(obj.album.cover_art, 'url'):
+            return request.build_absolute_uri(obj.album.cover_art.url) if request else obj.album.cover_art.url
+        return None
+
+    def get_resolved_audio_url(self, obj):
+        request = self.context.get('request')
+        if obj.audio_file and hasattr(obj.audio_file, 'url'):
+            return request.build_absolute_uri(obj.audio_file.url) if request else obj.audio_file.url
+        return obj.audio_url or None
+
+class SongDetailSerializer(SongSerializer):
+    class Meta(SongSerializer.Meta):
+        fields = SongSerializer.Meta.fields + [
+            'backstory',
+            'producer_credits',
+            'lyrics',
+            'updated_at',
+        ]
