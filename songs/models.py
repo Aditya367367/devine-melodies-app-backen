@@ -30,8 +30,25 @@ class Song(MediaCleanupMixin, models.Model):
         blank=True,
         related_name='songs'
     )
+    primary_artist = models.ForeignKey(
+        'artists.Artist',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='primary_songs',
+        help_text="Select the artist for this song (from verified artists)"
+    )
     track_number = models.PositiveIntegerField(default=1)
-    artist_display = models.CharField(max_length=200, help_text="e.g. 'Aria Vox · Satyam'")
+    artist_display = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Display text for artists (e.g. 'Aria Vox · Satyam'). Auto-filled from selected artist if left empty."
+    )
+
+    description = models.TextField(
+        blank=True,
+        help_text="Song description displayed on the mobile song page"
+    )
 
     genre = models.CharField(max_length=100, default="Sufi Fusion")
     language = models.CharField(max_length=50, default="Hindi")
@@ -87,6 +104,16 @@ class Song(MediaCleanupMixin, models.Model):
                 counter += 1
             self.slug = slug
 
+        # Auto-populate artist_display from primary_artist if empty
+        if not self.artist_display and self.primary_artist:
+            self.artist_display = self.primary_artist.name
+
+        # Sync description and backstory
+        if not self.description and self.backstory:
+            self.description = self.backstory
+        if not self.backstory and self.description:
+            self.backstory = self.description
+
         old_instance = Song.objects.filter(pk=self.pk).first() if self.pk else None
 
         # Auto-extract duration from audio file if uploaded
@@ -113,7 +140,12 @@ class SongArtist(models.Model):
     song = models.ForeignKey(Song, on_delete=models.CASCADE, related_name='song_artists')
     artist = models.ForeignKey('artists.Artist', on_delete=models.CASCADE, related_name='song_associations')
     roles = models.ManyToManyField('artists.ArtistRole', blank=True, related_name='song_artist_roles')
-    role_name = models.CharField(max_length=100, default="Singer", help_text="e.g. Singer, Composer, Producer")
+    role_name = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Role (e.g. Singer, Composer). If blank, auto-populated from artist roles."
+    )
     is_primary = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0)
 
@@ -125,3 +157,13 @@ class SongArtist(models.Model):
 
     def __str__(self):
         return f"{self.artist.name} ({self.role_name}) on {self.song.title}"
+
+    def save(self, *args, **kwargs):
+        if not self.role_name and self.artist:
+            if hasattr(self.artist, 'role_display') and self.artist.role_display:
+                self.role_name = self.artist.role_display
+            elif self.artist.roles.exists():
+                self.role_name = self.artist.roles.first().name
+            else:
+                self.role_name = "Singer"
+        super().save(*args, **kwargs)

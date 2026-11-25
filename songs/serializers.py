@@ -23,6 +23,8 @@ class SongSerializer(serializers.ModelSerializer):
     album_id = serializers.ReadOnlyField(source='album.id')
     album_slug = serializers.ReadOnlyField(source='album.slug')
     album_title = serializers.ReadOnlyField(source='album.title')
+    primary_artist_id = serializers.ReadOnlyField(source='primary_artist.id')
+    primary_artist_name = serializers.ReadOnlyField(source='primary_artist.name')
     artists = SongArtistSerializer(source='song_artists', many=True, read_only=True)
 
     class Meta:
@@ -35,7 +37,10 @@ class SongSerializer(serializers.ModelSerializer):
             'album_slug',
             'album_title',
             'track_number',
+            'primary_artist_id',
+            'primary_artist_name',
             'artist_display',
+            'description',
             'artists',
             'genre',
             'language',
@@ -55,6 +60,7 @@ class SongSerializer(serializers.ModelSerializer):
             'is_featured',
             'is_active',
             'order',
+            'backstory',
             'created_at',
         ]
 
