@@ -25,7 +25,7 @@ class HomeScreenConfig(MediaCleanupMixin, models.Model):
     )
 
     primary_button_text = models.CharField(max_length=50, default="Stream Master")
-    secondary_button_text = models.CharField(max_length=50, default="View LP")
+    secondary_button_text = models.CharField(max_length=50, default="View Album")
     secondary_route = models.CharField(max_length=100, default="album-detail")
 
     is_active = models.BooleanField(default=True, help_text="Only active config will be returned to the app")

@@ -18,6 +18,27 @@ def get_audio_duration_info(file_path):
         print(f"Error reading audio duration: {e}")
     return None, None
 
+class Genre(models.Model):
+    name = models.CharField(max_length=100, unique=True, help_text="e.g. Sufi Fusion, Devotional, Ambient Raga")
+    slug = models.SlugField(max_length=120, unique=True, blank=True)
+    description = models.TextField(blank=True, help_text="Genre description or musical context")
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'name']
+        verbose_name = "Genre"
+        verbose_name_plural = "Genres"
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
 class Song(MediaCleanupMixin, models.Model):
     media_cleanup_fields = ('cover_art', 'audio_file')
 
@@ -50,7 +71,14 @@ class Song(MediaCleanupMixin, models.Model):
         help_text="Song description displayed on the mobile song page"
     )
 
-    genre = models.CharField(max_length=100, default="Sufi Fusion")
+    genre = models.ForeignKey(
+        Genre,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='songs',
+        help_text="Select genre from registered genres"
+    )
     language = models.CharField(max_length=50, default="Hindi")
     duration = models.CharField(max_length=20, default="05:00", help_text="MM:SS")
     duration_seconds = models.PositiveIntegerField(default=300)

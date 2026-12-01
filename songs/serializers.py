@@ -1,5 +1,15 @@
 from rest_framework import serializers
-from .models import Song, SongArtist
+from .models import Genre, Song, SongArtist
+
+class GenreSerializer(serializers.ModelSerializer):
+    song_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Genre
+        fields = ['id', 'name', 'slug', 'description', 'song_count', 'order']
+
+    def get_song_count(self, obj):
+        return obj.songs.filter(is_active=True).count()
 
 class SongArtistSerializer(serializers.ModelSerializer):
     artist_id = serializers.ReadOnlyField(source='artist.id')
@@ -20,6 +30,9 @@ class SongArtistSerializer(serializers.ModelSerializer):
 class SongSerializer(serializers.ModelSerializer):
     cover_art_url = serializers.SerializerMethodField()
     resolved_audio_url = serializers.SerializerMethodField()
+    genre = serializers.SerializerMethodField()
+    genre_id = serializers.ReadOnlyField(source='genre.id')
+    genre_slug = serializers.ReadOnlyField(source='genre.slug')
     album_id = serializers.ReadOnlyField(source='album.id')
     album_slug = serializers.ReadOnlyField(source='album.slug')
     album_title = serializers.ReadOnlyField(source='album.title')
@@ -43,6 +56,8 @@ class SongSerializer(serializers.ModelSerializer):
             'description',
             'artists',
             'genre',
+            'genre_id',
+            'genre_slug',
             'language',
             'duration',
             'duration_seconds',
@@ -63,6 +78,11 @@ class SongSerializer(serializers.ModelSerializer):
             'backstory',
             'created_at',
         ]
+
+    def get_genre(self, obj):
+        if obj.genre:
+            return obj.genre.name
+        return "Sufi Fusion"
 
     def get_cover_art_url(self, obj):
         request = self.context.get('request')

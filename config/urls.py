@@ -15,6 +15,8 @@ urlpatterns = [
     path('api/artists/', include('artists.urls')),
     path('api/albums/', include('albums.urls')),
     path('api/songs/', include('songs.urls')),
+    path('api/genres/', include('songs.genre_urls')),
+    path('api/languages/', include('songs.language_urls')),
 ]
 
 if settings.DEBUG:

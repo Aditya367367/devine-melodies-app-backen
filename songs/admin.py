@@ -1,5 +1,16 @@
 from django.contrib import admin
-from .models import Song, SongArtist
+from .models import Genre, Song, SongArtist
+
+@admin.register(Genre)
+class GenreAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'order', 'is_active', 'song_count')
+    list_editable = ('order', 'is_active')
+    search_fields = ('name', 'description')
+    prepopulated_fields = {'slug': ('name',)}
+
+    def song_count(self, obj):
+        return obj.songs.count()
+    song_count.short_description = 'Songs'
 
 class SongArtistInline(admin.TabularInline):
     model = SongArtist
@@ -9,12 +20,12 @@ class SongArtistInline(admin.TabularInline):
 
 @admin.register(Song)
 class SongAdmin(admin.ModelAdmin):
-    list_display = ('title', 'primary_artist', 'artist_display', 'album', 'genre', 'duration', 'is_trending', 'is_featured', 'is_active', 'order')
-    list_filter = ('is_trending', 'is_featured', 'is_active', 'primary_artist', 'genre', 'language', 'label')
+    list_display = ('title', 'primary_artist', 'artist_display', 'genre', 'album', 'duration', 'is_trending', 'is_featured', 'is_active', 'order')
+    list_filter = ('is_trending', 'is_featured', 'is_active', 'genre', 'primary_artist', 'language', 'label')
     list_editable = ('is_trending', 'is_featured', 'is_active', 'order')
-    search_fields = ('title', 'artist_display', 'primary_artist__name', 'album__title', 'isrc')
+    search_fields = ('title', 'artist_display', 'primary_artist__name', 'album__title', 'genre__name', 'isrc')
     prepopulated_fields = {'slug': ('title',)}
-    autocomplete_fields = ('album', 'primary_artist')
+    autocomplete_fields = ('album', 'primary_artist', 'genre')
     inlines = [SongArtistInline]
 
     fieldsets = (

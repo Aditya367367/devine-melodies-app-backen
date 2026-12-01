@@ -4,7 +4,7 @@ from rest_framework.test import APIClient
 from branding.models import AppBranding
 from artists.models import Artist
 from albums.models import Album
-from songs.models import Song
+from songs.models import Genre, Song
 from home.models import HomeScreenConfig
 from api_management.models import APIKey
 
@@ -18,6 +18,15 @@ class DivineMelodiesAPITestCase(TestCase):
             key="test-secret-key-12345",
             is_active=True
         )
+
+        # Get or create Genre (already created by migration 0003)
+        self.genre = Genre.objects.filter(slug="sufi-fusion").first()
+        if not self.genre:
+            self.genre = Genre.objects.create(name="Sufi Fusion", slug="sufi-fusion")
+
+        self.genre_ambient = Genre.objects.filter(slug="ambient-raga").first()
+        if not self.genre_ambient:
+            self.genre_ambient = Genre.objects.create(name="Ambient Raga", slug="ambient-raga")
 
         # Create Branding
         self.branding = AppBranding.objects.create(
@@ -53,7 +62,7 @@ class DivineMelodiesAPITestCase(TestCase):
             album=self.album,
             track_number=1,
             artist_display="Aria Vox · Satyam",
-            genre="Sufi Fusion",
+            genre=self.genre,
             duration="05:00",
             duration_seconds=300,
             is_trending=True,
@@ -66,7 +75,7 @@ class DivineMelodiesAPITestCase(TestCase):
             album=self.album,
             track_number=2,
             artist_display="Satyam",
-            genre="Ambient",
+            genre=self.genre_ambient,
             duration="04:00",
             duration_seconds=240,
             is_trending=False,
@@ -102,6 +111,13 @@ class DivineMelodiesAPITestCase(TestCase):
         self.assertIn('total_pages', response.data)
         self.assertIn('results', response.data)
         self.assertEqual(response.data['count'], 2)
+
+    def test_languages_api(self):
+        response = self.client.get('/api/languages/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['name'], 'Hindi')
+        self.assertEqual(response.data['results'][0]['song_count'], 2)
 
     def test_trending_filter_true(self):
         """User requirement: Trending section should only return songs with is_trending=True"""
