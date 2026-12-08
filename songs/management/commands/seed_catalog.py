@@ -1,4 +1,5 @@
 import os
+import secrets
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from branding.models import AppBranding
@@ -24,9 +25,15 @@ class Command(BaseCommand):
             }
         )
         if created:
-            admin_user.set_password('admin123')
+            # Never seed a well-known password. Use SEED_ADMIN_PASSWORD or a random one.
+            password = os.getenv('SEED_ADMIN_PASSWORD') or secrets.token_urlsafe(16)
+            admin_user.set_password(password)
             admin_user.save()
-            self.stdout.write(self.style.SUCCESS("Created admin user: admin / admin123"))
+            if os.getenv('SEED_ADMIN_PASSWORD'):
+                self.stdout.write(self.style.SUCCESS("Created admin user 'admin' with SEED_ADMIN_PASSWORD."))
+            else:
+                self.stdout.write(self.style.SUCCESS(f"Created admin user 'admin' with generated password: {password}"))
+                self.stdout.write(self.style.WARNING("Store it now; it will not be shown again."))
 
         # 2. API Key
         api_key, _ = APIKey.objects.get_or_create(

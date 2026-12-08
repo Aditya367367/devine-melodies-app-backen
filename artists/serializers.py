@@ -53,7 +53,11 @@ class ArtistSerializer(serializers.ModelSerializer):
         return None
 
     def get_song_count(self, obj):
+        if hasattr(obj, 'active_song_count'):
+            return obj.active_song_count
         return obj.song_associations.filter(song__is_active=True).count()
 
     def get_album_count(self, obj):
+        if hasattr(obj, 'active_album_count'):
+            return obj.active_album_count
         return obj.albums.filter(is_active=True).count()

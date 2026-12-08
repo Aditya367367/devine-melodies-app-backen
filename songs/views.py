@@ -55,7 +55,9 @@ class GenreViewSet(viewsets.ReadOnlyModelViewSet):
     Paginated, rate-limited Genres API.
     Returns genres available in backend for category pills & filtering.
     """
-    queryset = Genre.objects.filter(is_active=True).prefetch_related('songs')
+    queryset = Genre.objects.filter(is_active=True).annotate(
+        active_song_count=Count('songs', filter=Q(songs__is_active=True))
+    )
     serializer_class = GenreSerializer
     pagination_class = CustomPageNumberPagination
     permission_classes = [AllowAny]

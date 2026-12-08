@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/songs/', include('songs.urls')),
     path('api/genres/', include('songs.genre_urls')),
     path('api/languages/', include('songs.language_urls')),
+    path('api/support/', include('support.urls')),
 ]
 
 if settings.DEBUG:

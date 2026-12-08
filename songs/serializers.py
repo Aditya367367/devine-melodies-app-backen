@@ -9,6 +9,8 @@ class GenreSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'slug', 'description', 'song_count', 'order']
 
     def get_song_count(self, obj):
+        if hasattr(obj, 'active_song_count'):
+            return obj.active_song_count
         return obj.songs.filter(is_active=True).count()
 
 class SongArtistSerializer(serializers.ModelSerializer):

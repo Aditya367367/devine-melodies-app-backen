@@ -161,3 +161,24 @@ class DivineMelodiesAPITestCase(TestCase):
         response = self.client.get('/api/branding/')
         self.assertEqual(response.headers.get('X-Content-Type-Options'), 'nosniff')
         self.assertEqual(response.headers.get('X-Frame-Options'), 'SAMEORIGIN')
+
+    def test_api_key_query_param_is_ignored(self):
+        """Keys in the URL leak into logs, so only the header is honoured."""
+        response = APIClient().get('/api/songs/?api_key=definitely-invalid')
+        self.assertEqual(response.status_code, 200)  # treated as anonymous, not as a bad key
+
+    def test_invalid_api_key_rejected(self):
+        client = APIClient()
+        client.credentials(HTTP_X_API_KEY='wrong-key')
+        self.assertIn(client.get('/api/songs/').status_code, (401, 403))
+
+    def test_master_key_user_is_not_staff(self):
+        from django.contrib.auth.models import User
+        from django.test import override_settings
+        with override_settings(API_SECRET_KEY='master-test-key'):
+            client = APIClient()
+            client.credentials(HTTP_X_API_KEY='master-test-key')
+            self.assertEqual(client.get('/api/songs/').status_code, 200)
+        user = User.objects.get(username='system_api')
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.has_usable_password())

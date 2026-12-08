@@ -1,3 +1,4 @@
+from django.db.models import Count, Q
 from rest_framework import viewsets, filters
 from rest_framework.permissions import AllowAny
 from config.pagination import CustomPageNumberPagination
@@ -11,7 +12,10 @@ class ArtistViewSet(viewsets.ReadOnlyModelViewSet):
       - ?featured=true
       - ?search=keyword
     """
-    queryset = Artist.objects.filter(is_active=True).prefetch_related('roles')
+    queryset = Artist.objects.filter(is_active=True).prefetch_related('roles').annotate(
+        active_song_count=Count('song_associations', filter=Q(song_associations__song__is_active=True), distinct=True),
+        active_album_count=Count('albums', filter=Q(albums__is_active=True), distinct=True),
+    )
     serializer_class = ArtistSerializer
     pagination_class = CustomPageNumberPagination
     permission_classes = [AllowAny]
