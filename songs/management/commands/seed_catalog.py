@@ -5,7 +5,7 @@ from branding.models import AppBranding
 from api_management.models import APIKey
 from artists.models import Artist, ArtistRole
 from albums.models import Album
-from songs.models import Song, SongArtist
+from songs.models import Genre, Song, SongArtist
 from home.models import HomeScreenConfig
 
 class Command(BaseCommand):
@@ -167,7 +167,15 @@ class Command(BaseCommand):
             }
         )
 
-        # 7. Songs (with is_trending True/False)
+        # 7. Genres & Songs (with is_trending True/False)
+        genres = {}
+        for idx, genre_name in enumerate(['Sufi Fusion', 'Sufi', 'Devotional', 'Ambient Raga'], start=1):
+            genre_obj, _ = Genre.objects.get_or_create(
+                name=genre_name,
+                defaults={'order': idx, 'is_active': True}
+            )
+            genres[genre_name] = genre_obj
+
         sacred_resonance, _ = Song.objects.get_or_create(
             slug='sacred-resonance',
             defaults={
@@ -175,7 +183,7 @@ class Command(BaseCommand):
                 'album': ethereal_echoes,
                 'track_number': 1,
                 'artist_display': 'Aria Vox · Satyam',
-                'genre': 'Sufi Fusion',
+                'genre': genres['Sufi Fusion'],
                 'language': 'Hindi',
                 'duration': '05:00',
                 'duration_seconds': 300,
@@ -209,7 +217,7 @@ class Command(BaseCommand):
                 'album': sufi_horizons,
                 'track_number': 1,
                 'artist_display': 'Priya Sharma · Kabir Ensemble',
-                'genre': 'Sufi',
+                'genre': genres['Sufi'],
                 'language': 'Punjabi',
                 'duration': '04:12',
                 'duration_seconds': 252,
@@ -236,7 +244,7 @@ class Command(BaseCommand):
                 'album': sacred_mantras,
                 'track_number': 1,
                 'artist_display': 'Meera Devi · Satyam',
-                'genre': 'Devotional',
+                'genre': genres['Devotional'],
                 'language': 'Sanskrit',
                 'duration': '04:45',
                 'duration_seconds': 285,
@@ -264,7 +272,7 @@ class Command(BaseCommand):
                 'album': ethereal_echoes,
                 'track_number': 2,
                 'artist_display': 'Satyam',
-                'genre': 'Ambient Raga',
+                'genre': genres['Ambient Raga'],
                 'language': 'Instrumental',
                 'duration': '06:15',
                 'duration_seconds': 375,
